@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: profile-assets
+  cancel-in-progress: false
+
 jobs:
   snake:
     runs-on: ubuntu-latest
@@ -32,4 +36,4 @@ jobs:
           git add assets/snake-neon.svg
           git diff --staged --quiet && exit 0
           git commit -m "chore: refresh contribution snake"
-          git pull --rebase && git push
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done; exit 1
