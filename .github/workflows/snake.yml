@@ -1,0 +1,35 @@
+name: Contribution snake
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - assets/**
+
+permissions:
+  contents: write
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate neon snake into assets/
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            assets/snake-neon.svg?color_snake=#FF4FA3&color_dots=#1B1433,#3B1260,#702A91,#B23CFF,#FF4FA3
+
+      - name: Commit if changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/snake-neon.svg
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: refresh contribution snake"
+          git pull --rebase && git push
