@@ -25,8 +25,8 @@
 </div>
 <table width="100%">
 <tr>
-<td width="50%"><a href="https://github.com/sayanm24/Eutopia-weather"><img src="./assets/project-eutopia.svg?v=2" width="100%" alt="EUTOPIA — live-adaptive weather"></a></td>
-<td width="50%"><a href="https://github.com/sayanm24/SIH"><img src="./assets/project-bhashasetu.svg?v=1" width="100%" alt="BhashaSetu — SIH hackathon build"></a></td>
+<td width="50%"><a href="https://github.com/sayanm24/Eutopia-weather"><img src="./assets/project-eutopia.svg?v=3" width="100%" alt="EUTOPIA — live-adaptive weather"></a></td>
+<td width="50%"><a href="https://github.com/sayanm24/Leanflow"><img src="./assets/project-leanflow.svg?v=1" width="100%" alt="LEANFLOW — token saver plugin for Claude and Claude Code"></a></td>
 </tr>
 <tr>
 <td width="50%"><a href="https://github.com/sayanm24/Portfolio"><img src="./assets/project-portfolio.svg?v=1" width="100%" alt="Portfolio — Gamer × Coder"></a></td>
