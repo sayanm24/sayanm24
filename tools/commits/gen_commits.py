@@ -8,8 +8,8 @@ from datetime import date, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = HERE if os.path.isdir(os.path.join(HERE, "assets")) else os.path.dirname(HERE)
 L = 16.0                       # loop length (s)
-CX, CY, ROLL = 800.0, 194.0, -14.0
-SPR_W, SPR_H = 396.0, 230.4    # sprite display size (sprite px * 0.36)
+CX, CY, ROLL = 775.0, 230.0, -20.0
+SPR_W, SPR_H = 462.0, 252.0    # sprite display size (sprite px * 0.42)
 PANEL = (20, 84, 960, 216)     # x, y, w, h
 LEVEL_COL = ["#0b1826", "#0f3a5c", "#1b6699", "#e0782c", "#ffae5c"]
 HOT1, HOT2 = "#ff9a3c", "#ffe9c7"
@@ -106,7 +106,7 @@ def build(user, total, weeks, out):
     look, RIN, ROUT = load_map()
     rnd = random.Random(42)
     P = []
-    vb_y, vb_h = 34, 298
+    vb_y, vb_h = 70, 270
     font_t, font_m = b64(os.path.join(ROOT, "fonts", "silkscreen-latin-700-normal.woff2")), b64(os.path.join(ROOT, "fonts", "jetbrains-mono-latin-400-normal.woff2"))
     P.append(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 {vb_y} 1000 {vb_h}" width="1000" height="{vb_h}" role="img" aria-label="{user} contribution graph pulled into a ray-traced black hole">')
     P.append('<style>@font-face{font-family:SK;src:url(data:font/woff2;base64,' + font_t + ')}@font-face{font-family:JB;src:url(data:font/woff2;base64,' + font_m + ')}'
@@ -121,7 +121,7 @@ def build(user, total, weeks, out):
 <radialGradient id="hs"><stop offset="0" stop-color="#fff6e0"/><stop offset=".4" stop-color="#ffc46b" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>''')
 
     # shared accretion spirals (relative to entry point)
-    variants = [(14.6, -math.pi + 0.06), (13.9, -math.pi + 0.16), (13.1, -math.pi + 0.26), (12.4, -math.pi + 0.36), (11.7, -math.pi + 0.46), (11.0, -math.pi + 0.56)]
+    variants = [(18.0, -math.pi + 0.06), (17.1, -math.pi + 0.16), (16.2, -math.pi + 0.26), (15.3, -math.pi + 0.36), (14.4, -math.pi + 0.46), (13.5, -math.pi + 0.56)]
     entries = []
     for vi, (re, pe) in enumerate(variants):
         n = 70; pts = []; ph_acc = 0.0
@@ -150,8 +150,6 @@ def build(user, total, weeks, out):
             st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#{rnd.choice(["fff","dbe9f7","bcd7ef","ffe2c4"])}" opacity="{o:.2f}"/>')
     P.append("".join(st))
     P.append('</g>')
-    P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
-
     # header / footer text
     P.append(f'<text x="44" y="114" class="t" font-size="15" fill="#ff8c2a">//</text><text x="68" y="114" class="t" font-size="15" fill="#eef4fb" letter-spacing="1">COMMITS.EXE</text>')
     P.append('<text x="44" y="133" class="m" font-size="10" fill="#7fa3c4">// gravity always wins · every commit crosses the horizon</text>')
@@ -164,13 +162,16 @@ def build(user, total, weeks, out):
     P.append(f'<text x="{f1(lx + 180)}" y="261" class="m" font-size="9.5" fill="#5f84a6">more</text>')
     P.append(f'<text x="44" y="288" class="m" font-size="10" fill="#5f84a6">&gt; git push --into singularity <tspan fill="#ff9a3c">[ ACCRETING ]</tspan></text>')
 
-    # black hole sprite (drawn over the panel border: the disk breaks the frame)
-    P.append(f'<g transform="rotate({ROLL} {CX} {CY})"><image x="{CX-SPR_W/2}" y="{CY-SPR_H/2}" width="{SPR_W}" height="{SPR_H}" '
-             f'xlink:href="data:image/webp;base64,{b64(os.path.join(ROOT, "assets", "bh.webp"))}"/></g>')
+    # black hole: back layer inside the panel window, near-side disk drawn over the frame (pops out)
+    spr = lambda f: (f'<g transform="rotate({ROLL} {CX} {CY})"><image x="{CX-SPR_W/2}" y="{CY-SPR_H/2}" width="{SPR_W}" height="{SPR_H}" '
+                     f'xlink:href="data:image/webp;base64,{b64(os.path.join(ROOT, "assets", f))}"/></g>')
+    P.append(f'<g clip-path="url(#pc)">{spr("bh.webp")}</g>')
+    P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
+    P.append('<g style="filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))">' + spr("bh_front.webp") + '</g>')
 
     # orbiting hot spots (disk rotation; brightness follows doppler g)
     hs = []
-    for r in (5.0, 5.6, 6.3, 7.1, 8.0, 9.2, 10.6, 12.2, 13.8):
+    for r in (5.0, 5.6, 6.3, 7.1, 8.0, 9.2, 10.6, 12.2, 14.0, 16.0, 17.8):
         pts = []; ops = []
         for k in range(121):
             p = look(r, -math.pi + 2 * math.pi * k / 120)
@@ -189,7 +190,7 @@ def build(user, total, weeks, out):
 
     # contribution squares
     pitch, cell, gx0 = 10.6, 8.4, 40.0
-    gy0 = CY - 3.5 * pitch
+    gy0 = 194.0 - 3.5 * pitch
     nw = len(weeks)
     sq = []
     for c, wk in enumerate(weeks):
