@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push: {branches: [main], paths: ["tools/commits/**"]}
 permissions: {contents: write}
+concurrency: {group: profile-assets, cancel-in-progress: false}
 jobs:
   build:
     runs-on: ubuntu-latest

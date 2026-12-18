@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""COMMITS.EXE — contribution grid pulled into a ray-traced black hole.
+usage: gen_commits.py --user sayanm24 --out commits.svg   (GITHUB_TOKEN env → real data, else synthetic)
+stdlib only, so it runs as-is in GitHub Actions."""
+import argparse, base64, json, math, os, random, urllib.request
+from datetime import date, timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = HERE if os.path.isdir(os.path.join(HERE, "assets")) else os.path.dirname(HERE)
+L = 16.0                       # loop length (s)
+CX, CY, ROLL = 725.0, 196.0, -4.0
+SPR_W, SPR_H = 550.0, 320.0    # sprite display size (sprite px * 0.5)
+PANEL = (20, 84, 960, 216)     # x, y, w, h
+LEVEL_COL = ["#251c3a", "#4c2a7a", "#7f3fc4", "#c24fe0", "#ff4fa3"]
+HOT1, HOT2 = "#ffb347", "#fff1d0"
+
+
+def b64(path):
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode()
+
+
+# ---------------- data ----------------
+def fetch(user, token):
+    q = {"query": 'query($u:String!){user(login:$u){contributionsCollection{contributionCalendar{totalContributions '
+                  'weeks{contributionDays{date contributionCount contributionLevel}}}}}}', "variables": {"u": user}}
+    req = urllib.request.Request("https://api.github.com/graphql", data=json.dumps(q).encode(),
+                                 headers={"Authorization": "bearer " + token, "Content-Type": "application/json"})
+    cal = json.load(urllib.request.urlopen(req))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    lv = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
+    weeks = [[(d["contributionCount"], lv[d["contributionLevel"]]) for d in w["contributionDays"]] for w in cal["weeks"]]
+    return cal["totalContributions"], weeks[-53:]
+
+
+def synthetic():
+    rnd = random.Random(7); weeks = []; tot = 0
+    for w in range(53):
+        days = []
+        for d in range(7 if w < 52 else 4):
+            act = rnd.random() < (0.25 + 0.5 * (w / 52) ** 2)
+            c = rnd.choice([1, 1, 2, 3, 5, 8, 13]) if act else 0
+            tot += c; days.append((c, 0 if c == 0 else 1 if c < 3 else 2 if c < 5 else 3 if c < 9 else 4))
+        weeks.append(days)
+    return tot, weeks
+
+
+# ---------------- black hole screen map ----------------
+def load_map():
+    lines = open(os.path.join(ROOT, "assets", "bh_map.txt")).read().split("\n")
+    NR, NPH, RIN, ROUT, W, H = lines[0].split()
+    NR, NPH, RIN, ROUT, W, H = int(NR), int(NPH), float(RIN), float(ROUT), int(W), int(H)
+    m = {}
+    for l in lines[1:]:
+        if l:
+            a = l.split(); m[(int(a[0]), int(a[1]))] = (float(a[2]), float(a[3]), float(a[4]))
+    cr, sr = math.cos(math.radians(ROLL)), math.sin(math.radians(ROLL))
+    sx, sy = SPR_W / W, SPR_H / H
+
+    def to_svg(px, py):
+        x, y = (px - W / 2) * sx, (py - H / 2) * sy
+        return CX + x * cr - y * sr, CY + x * sr + y * cr
+
+    # table of screen points per (radius bin, angle bin); fill small gaps, median-smooth outliers
+    T = [[None] * NPH for _ in range(NR)]
+    for (a, b), v in m.items():
+        if 0 <= a < NR: T[a][b] = v
+    for a in range(NR):
+        row = T[a]; valid = [i for i in range(NPH) if row[i]]
+        if not valid: continue
+        filled = list(row)
+        for i in range(NPH):
+            if row[i]: continue
+            lo = next((k for k in range(1, 7) if row[(i - k) % NPH]), None); hi = next((k for k in range(1, 7) if row[(i + k) % NPH]), None)
+            if lo and hi:
+                p0, p1, w = row[(i - lo) % NPH], row[(i + hi) % NPH], lo / (lo + hi)
+                filled[i] = tuple(p0[j] + (p1[j] - p0[j]) * w for j in range(3))
+        sm = list(filled)
+        for i in range(NPH):
+            if not filled[i]: continue
+            win = [filled[(i + k) % NPH] for k in range(-4, 5) if filled[(i + k) % NPH]]
+            sm[i] = tuple(sorted(q[j] for q in win)[len(win) // 2] for j in range(3))
+        T[a] = sm
+
+    def look(r, ph):
+        """screen point + doppler g for disk radius r, angle ph (rad); None if hidden."""
+        rf = min(max((r - RIN) / (ROUT - RIN) * NR - 0.5, 0), NR - 1.001)
+        pf = ((ph + math.pi) % (2 * math.pi)) / (2 * math.pi) * NPH - 0.5
+        r0, p0 = int(rf), math.floor(pf); fr, fp = rf - r0, pf - p0
+        acc = [0, 0, 0]; wt = 0
+        for dr, wr in ((0, 1 - fr), (1, fr)):
+            for dp, wp in ((0, 1 - fp), (1, fp)):
+                q = T[min(r0 + dr, NR - 1)][(p0 + dp) % NPH]
+                if q and wr * wp > 0:
+                    for j in range(3): acc[j] += q[j] * wr * wp
+                    wt += wr * wp
+        if wt < 0.35: return None
+        x, y = to_svg(acc[0] / wt, acc[1] / wt); return x, y, acc[2] / wt
+    return look, RIN, ROUT
+
+
+def f1(v): return ("%.1f" % v).rstrip("0").rstrip(".")
+
+
+# ---------------- svg ----------------
+def build(user, total, weeks, out):
+    look, RIN, ROUT = load_map()
+    rnd = random.Random(42)
+    P = []
+    vb_y, vb_h = 34, 298
+    font_t, font_m = b64(os.path.join(ROOT, "fonts", "silkscreen-latin-700-normal.woff2")), b64(os.path.join(ROOT, "fonts", "jetbrains-mono-latin-400-normal.woff2"))
+    P.append(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 {vb_y} 1000 {vb_h}" width="1000" height="{vb_h}" role="img" aria-label="{user} contribution graph pulled into a ray-traced black hole">')
+    P.append('<style>@font-face{font-family:SK;src:url(data:font/woff2;base64,' + font_t + ')}@font-face{font-family:JB;src:url(data:font/woff2;base64,' + font_m + ')}'
+             '.t{font-family:SK,monospace;font-weight:700}.m{font-family:JB,monospace}</style>')
+    px, py, pw, ph = PANEL
+    P.append(f'''<defs>
+<linearGradient id="bd" x1="0" x2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+<clipPath id="pc"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14"/></clipPath>
+<pattern id="sl" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".55"/></pattern>
+<filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="gs" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="hs"><stop offset="0" stop-color="#fff6e0"/><stop offset=".4" stop-color="#ffc46b" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>''')
+
+    # shared accretion spirals (relative to entry point)
+    variants = [(14.6, -math.pi + 0.06), (13.9, -math.pi + 0.16), (13.1, -math.pi + 0.26), (12.4, -math.pi + 0.36), (11.7, -math.pi + 0.46), (11.0, -math.pi + 0.56)]
+    entries = []
+    for vi, (re, pe) in enumerate(variants):
+        n = 70; pts = []; ph_acc = 0.0
+        rs = [re - (re - (RIN + 0.25)) * (s / n) ** 1.25 for s in range(n + 1)]
+        w = [r ** -1.5 for r in rs]; tw = sum(w)
+        for s in range(n + 1):
+            ph_acc += w[s] / tw * 2 * math.pi * 1.3
+            p = look(rs[s], pe + ph_acc)
+            if p: pts.append(p)
+        ex, ey = pts[0][0], pts[0][1]; entries.append((ex, ey))
+        d = "M0,0h.01" + "".join(f"L{f1(x - ex)},{f1(y - ey)}" for x, y, _ in pts[1:])
+        P.append(f'<path id="sp{vi}" d="{d}"/>')
+    P.append('</defs>')
+
+    # panel
+    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="#0d0919"/>')
+    P.append('<g clip-path="url(#pc)">')
+    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#150d28" opacity=".35"/>')
+    st = []
+    for i in range(150):
+        x, y = rnd.uniform(px, px + pw), rnd.uniform(py, py + ph); r = rnd.choice([.45, .55, .7, .9, 1.1])
+        o = rnd.uniform(.25, .9)
+        if i % 6 == 0:
+            st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#fff" opacity="{o:.2f}"><animate attributeName="opacity" values="{o:.2f};.08;{o:.2f}" dur="{rnd.uniform(2.5,6):.1f}s" begin="-{rnd.uniform(0,6):.1f}s" repeatCount="indefinite"/></circle>')
+        else:
+            st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#{rnd.choice(["fff","e9e1ff","cfe9ff","ffe3f1"])}" opacity="{o:.2f}"/>')
+    P.append("".join(st))
+    P.append('</g>')
+    P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
+
+    # header / footer text
+    P.append(f'<text x="44" y="114" class="t" font-size="15" fill="#ff4fa3">//</text><text x="68" y="114" class="t" font-size="15" fill="#f4eefe" letter-spacing="1">COMMITS.EXE</text>')
+    P.append('<text x="44" y="133" class="m" font-size="10" fill="#9d8cc9">// gravity always wins · every commit crosses the horizon</text>')
+    tot_txt = f"{total:,} contributions"
+    P.append(f'<text x="44" y="262" class="t" font-size="13" fill="#ffb347" filter="url(#gs)">{tot_txt}</text>')
+    lx = 44 + len(tot_txt) * 10.6 + 16
+    P.append(f'<text x="{f1(lx)}" y="261" class="m" font-size="9.5" fill="#7d6fa8">last 12 months · less</text>')
+    for i, c in enumerate(LEVEL_COL):
+        P.append(f'<rect x="{f1(lx + 127 + i*10)}" y="253" width="7.5" height="7.5" rx="1.5" fill="{c}"/>')
+    P.append(f'<text x="{f1(lx + 180)}" y="261" class="m" font-size="9.5" fill="#7d6fa8">more</text>')
+    P.append(f'<text x="44" y="288" class="m" font-size="10" fill="#7d6fa8">&gt; git push --into singularity <tspan fill="#39ff88">[ ACCRETING ]</tspan></text>')
+
+    # black hole sprite (drawn over the panel border: the disk breaks the frame)
+    P.append(f'<g transform="rotate({ROLL} {CX} {CY})"><image x="{CX-SPR_W/2}" y="{CY-SPR_H/2}" width="{SPR_W}" height="{SPR_H}" '
+             f'xlink:href="data:image/webp;base64,{b64(os.path.join(ROOT, "assets", "bh.webp"))}"/></g>')
+
+    # orbiting hot spots (disk rotation; brightness follows doppler g)
+    hs = []
+    for r in (5.0, 5.6, 6.3, 7.1, 8.0, 9.2, 10.6, 12.2, 13.8):
+        pts = []; ops = []
+        for k in range(121):
+            p = look(r, -math.pi + 2 * math.pi * k / 120)
+            if p:
+                pts.append(f"{f1(p[0])},{f1(p[1])}"); ops.append(max(0.0, min(1.0, 0.3 + 1.1 * (p[2] - 0.6))))
+            else:
+                pts.append(pts[-1] if pts else f"{CX},{CY}"); ops.append(0)
+        per = 0.45 * r ** 1.5
+        vals = ";".join(pts); ov = ";".join(f"{o:.2f}" for o in ops)
+        for j in range(2 if r < 9 else 3):
+            beg = -rnd.uniform(0, per); sz = rnd.uniform(0.7, 1.25) * (1.3 if r < 7 else 1.0)
+            hs.append(f'<g opacity="0"><animateMotion values="{vals}" dur="{per:.2f}s" begin="{beg:.2f}s" repeatCount="indefinite" rotate="auto"/>'
+                      f'<animate attributeName="opacity" values="{ov}" dur="{per:.2f}s" begin="{beg:.2f}s" repeatCount="indefinite"/>'
+                      f'<ellipse rx="{f1(11*sz)}" ry="{f1(2.4*sz)}" fill="url(#hs)"/></g>')
+    P.append('<g style="mix-blend-mode:screen">' + "".join(hs) + '</g>')
+
+    # contribution squares
+    pitch, cell, gx0 = 8.0, 6.4, 40.0
+    gy0 = CY - 3.5 * pitch + 2
+    nw = len(weeks)
+    sq = []
+    for c, wk in enumerate(weeks):
+        for rI, (cnt, lv) in enumerate(wk):
+            x0 = gx0 + c * pitch + pitch / 2; y0 = gy0 + rI * pitch + pitch / 2
+            vi = (rI + c) % 6; ex, ey = entries[vi]
+            far = (nw - 1 - c) / max(1, nw - 1)
+            td = 0.7 + far * 7.6 + rI * 0.05 + rnd.uniform(0, 0.3)
+            tf, te = td + 1.5, td + 3.9
+            tr = 13.3 + (c / max(1, nw - 1)) * 1.6 + rI * 0.03
+            k = lambda t: f"{t / L:.3f}"
+            cx1, cy1 = x0 + (ex - x0) * 0.55, y0 - 14 - rnd.uniform(0, 18)
+            base = LEVEL_COL[lv]
+            o_on = "1" if lv else ".85"
+            sq.append(
+                f'<g><animateMotion path="M{f1(x0)},{f1(y0)}Q{f1(cx1)},{f1(cy1)} {f1(ex)},{f1(ey)}" dur="{L}s" repeatCount="indefinite" calcMode="spline" '
+                f'keyPoints="0;0;1;1;0;0" keyTimes="0;{k(td)};{k(tf)};{k(tr-.06)};{k(tr)};1" keySplines="0 0 1 1;.55 0 1 1;0 0 1 1;0 0 1 1;0 0 1 1"/>'
+                f'<g><animateMotion dur="{L}s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyPoints="0;0;1;1;0;0" '
+                f'keyTimes="0;{k(tf)};{k(te)};{k(tr-.06)};{k(tr)};1" keySplines="0 0 1 1;.45 0 .95 .7;0 0 1 1;0 0 1 1;0 0 1 1"><mpath xlink:href="#sp{vi}"/></animateMotion>'
+                f'<rect x="{-cell/2}" y="{-cell/2}" width="{cell}" height="{cell}" rx="1.4" fill="{base}">'
+                f'<animate attributeName="fill" dur="{L}s" repeatCount="indefinite" values="{base};{base};{HOT1};{HOT2};#fff;#fff;{base};{base}" '
+                f'keyTimes="0;{k(td+0.9)};{k(td+2.2)};{k(te-0.4)};{k(te)};{k(tr)};{k(tr+0.45)};1"/>'
+                f'<animate attributeName="opacity" dur="{L}s" repeatCount="indefinite" values="{o_on};{o_on};1;.55;0;0;1;{o_on};{o_on}" '
+                f'keyTimes="0;{k(td)};{k(tf)};{k(te-0.12)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/>'
+                f'<animateTransform attributeName="transform" type="scale" dur="{L}s" repeatCount="indefinite" values="1 1;1 1;1.15 .85;1.7 .5;2.1 .25;.15 .15;1.35 1.35;1 1;1 1" '
+                f'keyTimes="0;{k(td+0.8)};{k(tf)};{k(te-1.0)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/></rect></g></g>')
+    P.append('<g>' + "".join(sq) + '</g>')
+    # CRT scanlines over the panel only (the disk outside the frame stays clean)
+    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="url(#sl)" opacity=".18" clip-path="url(#pc)"/>')
+    P.append('</svg>')
+    with open(out, "w") as f:
+        f.write("".join(P))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--user", default="sayanm24"); ap.add_argument("--out", default="commits.svg"); ap.add_argument("--synthetic", action="store_true")
+    a = ap.parse_args()
+    tok = os.environ.get("GITHUB_TOKEN")
+    total, weeks = fetch(a.user, tok) if tok and not a.synthetic else synthetic()
+    build(a.user, total, weeks, a.out)
+    print("wrote", a.out, os.path.getsize(a.out), "bytes,", total, "contributions")

@@ -45,12 +45,12 @@
   <img src="./assets/achievements.svg?v=1" width="98%" alt="Achievements unlocked">
 </div>
 
-<!-- ═══════════ 6. SAYAN.EXE — the snake eats the board and spells the name ═══════════ -->
+<!-- ═══════════ 6. SAYAN.EXE + COMMITS.EXE — pulsar writes the name, black hole eats the board ═══════════ -->
 <div align="center">
   <br>
-  <img src="./assets/sayan-exe.svg?v=1" width="100%" alt="SAYAN.EXE snake animation">
+  <img src="./assets/sayan.svg?v=1" width="100%" alt="SAYAN.EXE — a pulsar whose beams write the name">
   <br><br>
-  <img src="./assets/snake-neon.svg" width="100%" alt="Contribution graph being eaten by a neon snake">
+  <img src="https://raw.githubusercontent.com/sayanm24/sayanm24/output/commits.svg" width="100%" alt="Contribution graph pulled into a ray-traced black hole">
 </div>
 
 <!-- ═══════════════════════ 7. OUTRO ═══════════════════════ -->
