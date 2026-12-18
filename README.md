@@ -5,7 +5,7 @@
 
 <!-- ═══════════════ 2. PLAYER CARD + SKILLS ORBIT ═══════════════ -->
 <table width="100%"><tr>
-<td width="33%" align="center"><img src="./assets/player-card.svg?v=nb1" width="100%" alt="Sayan Mahata access pass"></td>
+<td width="33%" align="center"><img src="./assets/nebula.svg?v=1" width="100%" alt="Sayan Mahata as a cosmic nebula"></td>
 <td width="67%" align="center"><img src="./assets/tech-stack.svg?v=2b" width="100%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></td>
 </tr></table>
 
