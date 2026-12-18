@@ -4,10 +4,7 @@
 </div>
 
 <!-- ═══════════════ 2. PLAYER CARD + SKILLS ORBIT ═══════════════ -->
-<table width="100%"><tr>
-<td width="33%" align="center"><img src="./assets/nebula.svg?v=2" width="100%" alt="Sayan Mahata as a cosmic nebula"></td>
-<td width="67%" align="center"><img src="./assets/tech-stack.svg?v=2b" width="100%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></td>
-</tr></table>
+<p align="center"><img src="./assets/nebula.svg?v=3" width="33%" alt="Sayan Mahata as a cosmic nebula"><img src="./assets/tech-stack.svg?v=2b" width="66%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></p>
 
 <!-- ═══════════════════════ 3. CONNECT ═══════════════════════ -->
 <div align="center">
