@@ -1,0 +1,23 @@
+name: commits black hole
+on:
+  schedule: [{cron: "20 0 * * *"}]   # daily, 05:50 IST
+  workflow_dispatch:
+  push: {branches: [main], paths: ["tools/commits/**"]}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render commits.svg from real contribution data
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        run: mkdir -p dist && python3 tools/commits/gen_commits.py --user ${{ github.repository_owner }} --out dist/commits.svg
+      - name: Publish to the output branch
+        run: |
+          cd dist
+          git init -q -b output
+          git config user.name "Sayan Mahata"
+          git config user.email "sayanm103526@gmail.com"
+          git add commits.svg
+          git commit -qm "update commits.svg"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" output
