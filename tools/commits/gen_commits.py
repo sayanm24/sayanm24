@@ -8,8 +8,8 @@ from datetime import date, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = HERE if os.path.isdir(os.path.join(HERE, "assets")) else os.path.dirname(HERE)
 L = 16.0                       # loop length (s)
-CX, CY, ROLL = 775.0, 230.0, -20.0
-SPR_W, SPR_H = 462.0, 252.0    # sprite display size (sprite px * 0.42)
+CX, CY, ROLL = 500.0, 190.0, -7.0
+SPR_W, SPR_H = 550.0, 300.0    # sprite display size (sprite px * 0.5)
 PANEL = (20, 84, 960, 216)     # x, y, w, h
 LEVEL_COL = ["#0b1826", "#0f3a5c", "#1b6699", "#e0782c", "#ffae5c"]
 HOT1, HOT2 = "#ff9a3c", "#ffe9c7"
@@ -106,7 +106,7 @@ def build(user, total, weeks, out):
     look, RIN, ROUT = load_map()
     rnd = random.Random(42)
     P = []
-    vb_y, vb_h = 70, 270
+    vb_y, vb_h = 34, 296
     font_t, font_m = b64(os.path.join(ROOT, "fonts", "silkscreen-latin-700-normal.woff2")), b64(os.path.join(ROOT, "fonts", "jetbrains-mono-latin-400-normal.woff2"))
     P.append(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 {vb_y} 1000 {vb_h}" width="1000" height="{vb_h}" role="img" aria-label="{user} contribution graph pulled into a ray-traced black hole">')
     P.append('<style>@font-face{font-family:SK;src:url(data:font/woff2;base64,' + font_t + ')}@font-face{font-family:JB;src:url(data:font/woff2;base64,' + font_m + ')}'
@@ -121,7 +121,8 @@ def build(user, total, weeks, out):
 <radialGradient id="hs"><stop offset="0" stop-color="#fff6e0"/><stop offset=".4" stop-color="#ffc46b" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>''')
 
     # shared accretion spirals (relative to entry point)
-    variants = [(18.0, -math.pi + 0.06), (17.1, -math.pi + 0.16), (16.2, -math.pi + 0.26), (15.3, -math.pi + 0.36), (14.4, -math.pi + 0.46), (13.5, -math.pi + 0.56)]
+    variants = [(r, -math.pi + d) for r, d in ((18.0, .06), (17.1, .16), (16.2, .26), (15.3, .36), (14.4, .46), (13.5, .56))] + \
+               [(r, d) for r, d in ((18.0, .06), (17.1, .16), (16.2, .26), (15.3, .36), (14.4, .46), (13.5, .56))]
     entries = []
     for vi, (re, pe) in enumerate(variants):
         n = 70; pts = []; ph_acc = 0.0
@@ -152,10 +153,10 @@ def build(user, total, weeks, out):
     P.append('</g>')
     # header / footer text
     P.append(f'<text x="44" y="114" class="t" font-size="15" fill="#ff8c2a">//</text><text x="68" y="114" class="t" font-size="15" fill="#eef4fb" letter-spacing="1">COMMITS.EXE</text>')
-    P.append('<text x="44" y="133" class="m" font-size="10" fill="#7fa3c4">// gravity always wins · every commit crosses the horizon</text>')
+    P.append('<text x="44" y="133" class="m" font-size="10" fill="#7fa3c4">// gravity always wins</text>')
     tot_txt = f"{total:,} contributions"
     P.append(f'<text x="44" y="262" class="t" font-size="13" fill="#ffa040" filter="url(#gs)">{tot_txt}</text>')
-    lx = 44 + len(tot_txt) * 10.6 + 16
+    lx = 700
     P.append(f'<text x="{f1(lx)}" y="261" class="m" font-size="9.5" fill="#5f84a6">last 12 months · less</text>')
     for i, c in enumerate(LEVEL_COL):
         P.append(f'<rect x="{f1(lx + 127 + i*10)}" y="253" width="7.5" height="7.5" rx="1.5" fill="{c}"/>')
@@ -165,7 +166,7 @@ def build(user, total, weeks, out):
     # black hole: back layer inside the panel window, near-side disk drawn over the frame (pops out)
     spr = lambda f: (f'<g transform="rotate({ROLL} {CX} {CY})"><image x="{CX-SPR_W/2}" y="{CY-SPR_H/2}" width="{SPR_W}" height="{SPR_H}" '
                      f'xlink:href="data:image/webp;base64,{b64(os.path.join(ROOT, "assets", f))}"/></g>')
-    P.append(f'<g clip-path="url(#pc)">{spr("bh.webp")}</g>')
+    P.append(spr("bh.webp"))
     P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
     P.append('<g style="filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))">' + spr("bh_front.webp") + '</g>')
 
@@ -189,18 +190,19 @@ def build(user, total, weeks, out):
     P.append('<g style="mix-blend-mode:screen">' + "".join(hs) + '</g>')
 
     # contribution squares
-    pitch, cell, gx0 = 10.6, 8.4, 40.0
+    pitch, cell = 9.6, 7.8
     gy0 = 194.0 - 3.5 * pitch
-    nw = len(weeks)
+    nw = len(weeks); half = nw // 2
     sq = []
     for c, wk in enumerate(weeks):
         for rI, (cnt, lv) in enumerate(wk):
-            x0 = gx0 + c * pitch + pitch / 2; y0 = gy0 + rI * pitch + pitch / 2
-            vi = (rI + c) % 6; ex, ey = entries[vi]
-            far = (nw - 1 - c) / max(1, nw - 1)
+            left = c < half
+            x0 = (40.0 + c * pitch if left else 960.0 - (nw - c) * pitch) + pitch / 2; y0 = gy0 + rI * pitch + pitch / 2
+            vi = (rI + c) % 6 + (0 if left else 6); ex, ey = entries[vi]
+            far = (half - 1 - c) / max(1, half - 1) if left else (c - half) / max(1, nw - 1 - half)
             td = 0.7 + far * 7.6 + rI * 0.05 + rnd.uniform(0, 0.3)
             tf, te = td + 1.5, td + 3.9
-            tr = 13.3 + (c / max(1, nw - 1)) * 1.6 + rI * 0.03
+            tr = 13.3 + (abs(c - half) / max(1, half)) * 1.6 + rI * 0.03
             k = lambda t: f"{t / L:.3f}"
             cx1, cy1 = x0 + (ex - x0) * 0.55, y0 - 10 - rnd.uniform(0, 26)
             base = LEVEL_COL[lv]

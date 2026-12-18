@@ -20,10 +20,10 @@ ASSETS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 
 LANG_COLORS = {
     "JavaScript": "#F7DF1E", "TypeScript": "#3178C6", "Python": "#3776AB", "Java": "#F89820",
-    "C++": "#F34B7D", "C": "#A8B9CC", "HTML": "#FF6A3D", "CSS": "#9B4DFF", "SCSS": "#CF649A",
-    "PLpgSQL": "#22D3EE", "Shell": "#3BFF8A", "Lua": "#5C7CFF", "Luau": "#00A2FF", "Jupyter Notebook": "#F37626",
+    "C++": "#F34B7D", "C": "#A8B9CC", "HTML": "#FF6A3D", "CSS": "#2E86C1", "SCSS": "#CF649A",
+    "PLpgSQL": "#5FB4E8", "Shell": "#FFB86B", "Lua": "#2E86C1", "Luau": "#00A2FF", "Jupyter Notebook": "#F37626",
 }
-CYCLE = [PINK, CYAN, SUN, PURPLE, "#3BFF8A", ORANGE]
+CYCLE = [PINK, CYAN, SUN, PURPLE, "#FFB86B", ORANGE]
 
 
 def api(url, body=None):
@@ -118,14 +118,14 @@ def stats_svg(d, stamp):
     s.append(frame(u, W, H))
     s.append(header(u, 20, 32, "PLAYER STATS", PINK, 14))
     s.append(f'<text x="440" y="31" text-anchor="end" class="m" font-weight="700" font-size="10" fill="{DIM}">'
-             f'<tspan fill="#3BFF8A">●<animate attributeName="opacity" values="1;.25;1" dur="1.2s" repeatCount="indefinite"/></tspan> LIVE</text>')
+             f'<tspan fill="#FFB86B">●<animate attributeName="opacity" values="1;.25;1" dur="1.2s" repeatCount="indefinite"/></tspan> LIVE</text>')
 
     tiles = [
         ("REPOS", d["public_repos"], CYAN, "repo"),
         ("STARS", d["stars"], SUN, "star"),
         ("FOLLOWERS", d["followers"], PINK, "user"),
         ("FORKS", d.get("forks"), PURPLE, "fork"),
-        (f"COMMITS {yr}", d.get("commits"), "#3BFF8A", "commit"),
+        (f"COMMITS {yr}", d.get("commits"), "#FFB86B", "commit"),
         (f"PRs {yr}", d.get("prs"), ORANGE, "pr"),
     ]
     TW, TH, GX, GY, X0, Y0 = 92, 66, 7, 8, 18, 46
