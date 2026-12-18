@@ -1,6 +1,6 @@
 <!-- ═══════════════════════ 1. BANNER ═══════════════════════ -->
 <div align="center">
-  <img src="./assets/banner.svg?v=3" width="100%" alt="Sayan Mahata – Prompt Engineer · UI/UX Enthusiast · Full-Stack Developer">
+  <img src="./assets/hero.svg?v=2" width="100%" alt="Sayan Mahata – Prompt Engineer · UI/UX Enthusiast · Full-Stack Developer">
 </div>
 
 <!-- ═══════════════ 2. PLAYER CARD + SKILLS ORBIT ═══════════════ -->
@@ -48,7 +48,7 @@
 <!-- ═══════════ 6. SAYAN.EXE + COMMITS.EXE — pulsar writes the name, black hole eats the board ═══════════ -->
 <div align="center">
   <br>
-  <img src="./assets/sayan.svg?v=1" width="100%" alt="SAYAN.EXE — a pulsar whose beams write the name">
+  <img src="./assets/sayan.svg?v=2" width="100%" alt="SAYAN.EXE — a pulsar whose beams write the name">
   <br><br>
   <img src="https://raw.githubusercontent.com/sayanm24/sayanm24/output/commits.svg" width="100%" alt="Contribution graph pulled into a ray-traced black hole">
 </div>

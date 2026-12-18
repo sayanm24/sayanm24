@@ -8,11 +8,11 @@ from datetime import date, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = HERE if os.path.isdir(os.path.join(HERE, "assets")) else os.path.dirname(HERE)
 L = 16.0                       # loop length (s)
-CX, CY, ROLL = 725.0, 196.0, -4.0
-SPR_W, SPR_H = 550.0, 320.0    # sprite display size (sprite px * 0.5)
+CX, CY, ROLL = 800.0, 194.0, -14.0
+SPR_W, SPR_H = 396.0, 230.4    # sprite display size (sprite px * 0.36)
 PANEL = (20, 84, 960, 216)     # x, y, w, h
-LEVEL_COL = ["#251c3a", "#4c2a7a", "#7f3fc4", "#c24fe0", "#ff4fa3"]
-HOT1, HOT2 = "#ffb347", "#fff1d0"
+LEVEL_COL = ["#0b1826", "#0f3a5c", "#1b6699", "#e0782c", "#ffae5c"]
+HOT1, HOT2 = "#ff9a3c", "#ffe9c7"
 
 
 def b64(path):
@@ -113,7 +113,7 @@ def build(user, total, weeks, out):
              '.t{font-family:SK,monospace;font-weight:700}.m{font-family:JB,monospace}</style>')
     px, py, pw, ph = PANEL
     P.append(f'''<defs>
-<linearGradient id="bd" x1="0" x2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+<linearGradient id="bd" x1="0" x2="1"><stop offset="0" stop-color="#ff8c2a"/><stop offset=".5" stop-color="#1d5f8f"/><stop offset="1" stop-color="#ff8c2a"/></linearGradient>
 <clipPath id="pc"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14"/></clipPath>
 <pattern id="sl" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".55"/></pattern>
 <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
@@ -137,9 +137,9 @@ def build(user, total, weeks, out):
     P.append('</defs>')
 
     # panel
-    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="#0d0919"/>')
+    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="#05090f"/>')
     P.append('<g clip-path="url(#pc)">')
-    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#150d28" opacity=".35"/>')
+    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#003153" opacity=".16"/>')
     st = []
     for i in range(150):
         x, y = rnd.uniform(px, px + pw), rnd.uniform(py, py + ph); r = rnd.choice([.45, .55, .7, .9, 1.1])
@@ -147,22 +147,22 @@ def build(user, total, weeks, out):
         if i % 6 == 0:
             st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#fff" opacity="{o:.2f}"><animate attributeName="opacity" values="{o:.2f};.08;{o:.2f}" dur="{rnd.uniform(2.5,6):.1f}s" begin="-{rnd.uniform(0,6):.1f}s" repeatCount="indefinite"/></circle>')
         else:
-            st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#{rnd.choice(["fff","e9e1ff","cfe9ff","ffe3f1"])}" opacity="{o:.2f}"/>')
+            st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#{rnd.choice(["fff","dbe9f7","bcd7ef","ffe2c4"])}" opacity="{o:.2f}"/>')
     P.append("".join(st))
     P.append('</g>')
     P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
 
     # header / footer text
-    P.append(f'<text x="44" y="114" class="t" font-size="15" fill="#ff4fa3">//</text><text x="68" y="114" class="t" font-size="15" fill="#f4eefe" letter-spacing="1">COMMITS.EXE</text>')
-    P.append('<text x="44" y="133" class="m" font-size="10" fill="#9d8cc9">// gravity always wins · every commit crosses the horizon</text>')
+    P.append(f'<text x="44" y="114" class="t" font-size="15" fill="#ff8c2a">//</text><text x="68" y="114" class="t" font-size="15" fill="#eef4fb" letter-spacing="1">COMMITS.EXE</text>')
+    P.append('<text x="44" y="133" class="m" font-size="10" fill="#7fa3c4">// gravity always wins · every commit crosses the horizon</text>')
     tot_txt = f"{total:,} contributions"
-    P.append(f'<text x="44" y="262" class="t" font-size="13" fill="#ffb347" filter="url(#gs)">{tot_txt}</text>')
+    P.append(f'<text x="44" y="262" class="t" font-size="13" fill="#ffa040" filter="url(#gs)">{tot_txt}</text>')
     lx = 44 + len(tot_txt) * 10.6 + 16
-    P.append(f'<text x="{f1(lx)}" y="261" class="m" font-size="9.5" fill="#7d6fa8">last 12 months · less</text>')
+    P.append(f'<text x="{f1(lx)}" y="261" class="m" font-size="9.5" fill="#5f84a6">last 12 months · less</text>')
     for i, c in enumerate(LEVEL_COL):
         P.append(f'<rect x="{f1(lx + 127 + i*10)}" y="253" width="7.5" height="7.5" rx="1.5" fill="{c}"/>')
-    P.append(f'<text x="{f1(lx + 180)}" y="261" class="m" font-size="9.5" fill="#7d6fa8">more</text>')
-    P.append(f'<text x="44" y="288" class="m" font-size="10" fill="#7d6fa8">&gt; git push --into singularity <tspan fill="#39ff88">[ ACCRETING ]</tspan></text>')
+    P.append(f'<text x="{f1(lx + 180)}" y="261" class="m" font-size="9.5" fill="#5f84a6">more</text>')
+    P.append(f'<text x="44" y="288" class="m" font-size="10" fill="#5f84a6">&gt; git push --into singularity <tspan fill="#ff9a3c">[ ACCRETING ]</tspan></text>')
 
     # black hole sprite (drawn over the panel border: the disk breaks the frame)
     P.append(f'<g transform="rotate({ROLL} {CX} {CY})"><image x="{CX-SPR_W/2}" y="{CY-SPR_H/2}" width="{SPR_W}" height="{SPR_H}" '
@@ -184,12 +184,12 @@ def build(user, total, weeks, out):
             beg = -rnd.uniform(0, per); sz = rnd.uniform(0.7, 1.25) * (1.3 if r < 7 else 1.0)
             hs.append(f'<g opacity="0"><animateMotion values="{vals}" dur="{per:.2f}s" begin="{beg:.2f}s" repeatCount="indefinite" rotate="auto"/>'
                       f'<animate attributeName="opacity" values="{ov}" dur="{per:.2f}s" begin="{beg:.2f}s" repeatCount="indefinite"/>'
-                      f'<ellipse rx="{f1(11*sz)}" ry="{f1(2.4*sz)}" fill="url(#hs)"/></g>')
+                      f'<ellipse rx="{f1(8*sz)}" ry="{f1(1.8*sz)}" fill="url(#hs)"/></g>')
     P.append('<g style="mix-blend-mode:screen">' + "".join(hs) + '</g>')
 
     # contribution squares
-    pitch, cell, gx0 = 8.0, 6.4, 40.0
-    gy0 = CY - 3.5 * pitch + 2
+    pitch, cell, gx0 = 10.6, 8.4, 40.0
+    gy0 = CY - 3.5 * pitch
     nw = len(weeks)
     sq = []
     for c, wk in enumerate(weeks):
@@ -201,7 +201,7 @@ def build(user, total, weeks, out):
             tf, te = td + 1.5, td + 3.9
             tr = 13.3 + (c / max(1, nw - 1)) * 1.6 + rI * 0.03
             k = lambda t: f"{t / L:.3f}"
-            cx1, cy1 = x0 + (ex - x0) * 0.55, y0 - 14 - rnd.uniform(0, 18)
+            cx1, cy1 = x0 + (ex - x0) * 0.55, y0 - 10 - rnd.uniform(0, 26)
             base = LEVEL_COL[lv]
             o_on = "1" if lv else ".85"
             sq.append(
@@ -214,11 +214,9 @@ def build(user, total, weeks, out):
                 f'keyTimes="0;{k(td+0.9)};{k(td+2.2)};{k(te-0.4)};{k(te)};{k(tr)};{k(tr+0.45)};1"/>'
                 f'<animate attributeName="opacity" dur="{L}s" repeatCount="indefinite" values="{o_on};{o_on};1;.55;0;0;1;{o_on};{o_on}" '
                 f'keyTimes="0;{k(td)};{k(tf)};{k(te-0.12)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/>'
-                f'<animateTransform attributeName="transform" type="scale" dur="{L}s" repeatCount="indefinite" values="1 1;1 1;1.15 .85;1.7 .5;2.1 .25;.15 .15;1.35 1.35;1 1;1 1" '
+                f'<animateTransform attributeName="transform" type="scale" dur="{L}s" repeatCount="indefinite" values="1 1;1 1;.8 .6;.9 .32;.8 .14;.15 .15;1.35 1.35;1 1;1 1" '
                 f'keyTimes="0;{k(td+0.8)};{k(tf)};{k(te-1.0)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/></rect></g></g>')
-    P.append('<g>' + "".join(sq) + '</g>')
-    # CRT scanlines over the panel only (the disk outside the frame stays clean)
-    P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="url(#sl)" opacity=".18" clip-path="url(#pc)"/>')
+    P.append('<g style="mix-blend-mode:screen">' + "".join(sq) + '</g>')
     P.append('</svg>')
     with open(out, "w") as f:
         f.write("".join(P))
