@@ -1,10 +1,10 @@
 <!-- ═══════════════════════ 1. BANNER ═══════════════════════ -->
 <div align="center">
-  <img src="./assets/hero.svg?v=4" width="100%" alt="Sayan Mahata – Prompt Engineer · UI/UX Enthusiast · Full-Stack Developer">
+  <img src="./assets/hero.svg?v=cine2" width="100%" alt="Sayan Mahata – Prompt Engineer · UI/UX Enthusiast · Full-Stack Developer">
 </div>
 
 <!-- ═══════════════ 2. PLAYER CARD + SKILLS ORBIT ═══════════════ -->
-<p align="center"><img src="./assets/nebula.svg?v=7" width="33%" alt="Sayan Mahata as a cosmic nebula"><img src="./assets/tech-stack.svg?v=cine1" width="66%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></p>
+<p align="center"><img src="./assets/nebula.svg?v=cine2" width="33%" alt="Sayan Mahata as a cosmic nebula"><img src="./assets/tech-stack.svg?v=cine1" width="66%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></p>
 
 <!-- ═══════════════════════ 3. CONNECT ═══════════════════════ -->
 <div align="center">

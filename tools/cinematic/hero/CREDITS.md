@@ -1,0 +1,2 @@
+- Car: "Car Concept" (Khronos glTF Sample Assets), started from a CC0 model by Unity Fan. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Repainted, widened, new number plate, original aero kit (wing, diffuser, exhausts), re-lit.
+- Script font: Yellowtail (Google Fonts, via Fontsource).
