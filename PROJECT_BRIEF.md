@@ -6,4 +6,5 @@
 - `bh_plate.c` = still star plate. Build with `gcc -O3 -march=native -ffast-math -fopenmp X.c -lm`; order in `go.sh`; `assemble.py` wraps them.
 - `hero/` -> assets/hero.svg (Blender/Cycles scene + `motion.py`, 8 s; portrait, name, badges are the untouched original pixels in `fg.webp`) and assets/nebula.svg (`neb.c`, 12 s). Needs `bpy`, CarConcept.glb, original panels as source.
 **Rules:** commit as Sayan only, no co-author lines. Bump `?v=` in README when an asset changes.
-**Status:** [x] hero + nebula rebuilt, animated [x] pushed | [x] 3 panels rebuilt [x] pushed to main
+**Status:** [x] hero exhaust (smoke, backfire, heat shimmer in `motion.py: exhaust()`) pushed | [ ] optional: "track weapon" version of the original car
+[x] hero + nebula rebuilt, animated [x] pushed | [x] 3 panels rebuilt [x] pushed to main

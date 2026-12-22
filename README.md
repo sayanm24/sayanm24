@@ -1,6 +1,6 @@
 <!-- ═══════════════════════ 1. BANNER ═══════════════════════ -->
 <div align="center">
-  <img src="./assets/hero.svg?v=cine2" width="100%" alt="Sayan Mahata – Prompt Engineer · UI/UX Enthusiast · Full-Stack Developer">
+  <img src="./assets/hero.svg?v=cine3" width="100%" alt="Sayan Mahata – Prompt Engineer · UI/UX Enthusiast · Full-Stack Developer">
 </div>
 
 <!-- ═══════════════ 2. PLAYER CARD + SKILLS ORBIT ═══════════════ -->
