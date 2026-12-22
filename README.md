@@ -4,7 +4,7 @@
 </div>
 
 <!-- ═══════════════ 2. PLAYER CARD + SKILLS ORBIT ═══════════════ -->
-<p align="center"><img src="./assets/nebula.svg?v=7" width="33%" alt="Sayan Mahata as a cosmic nebula"><img src="./assets/tech-stack.svg?v=sol4" width="66%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></p>
+<p align="center"><img src="./assets/nebula.svg?v=7" width="33%" alt="Sayan Mahata as a cosmic nebula"><img src="./assets/tech-stack.svg?v=cine1" width="66%" alt="Skills: React, Next.js, Node.js, Express, MongoDB, Firebase, Tailwind, Python, Java, C++, Figma, Blender, Three.js, Supabase, Vite, JavaScript"></p>
 
 <!-- ═══════════════════════ 3. CONNECT ═══════════════════════ -->
 <div align="center">
@@ -45,7 +45,7 @@
 <!-- ═══════════ 6. SAYAN.EXE + COMMITS.EXE — pulsar writes the name, black hole eats the board ═══════════ -->
 <div align="center">
   <br>
-  <img src="./assets/sayan.svg?v=2b" width="100%" alt="SAYAN.EXE — a pulsar whose beams write the name">
+  <img src="./assets/sayan.svg?v=cine1" width="100%" alt="SAYAN.EXE — a pulsar whose beams write the name">
   <br><br>
   <img src="https://raw.githubusercontent.com/sayanm24/sayanm24/output/commits.svg" width="100%" alt="Contribution graph pulled into a ray-traced black hole">
 </div>

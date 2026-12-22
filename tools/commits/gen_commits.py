@@ -8,8 +8,8 @@ from datetime import date, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = HERE if os.path.isdir(os.path.join(HERE, "assets")) else os.path.dirname(HERE)
 L = 16.0                       # loop length (s)
-CX, CY, ROLL = 500.0, 190.0, -7.0
-SPR_W, SPR_H = 550.0, 300.0    # sprite display size (sprite px * 0.5)
+CX, CY, ROLL = 500.0, 182.0, 0.0   # sprite centre; roll is baked into the render
+SPR_W, SPR_H = 640.0, 296.25   # footage display size (px / 1.6)
 PANEL = (20, 84, 960, 216)     # x, y, w, h
 LEVEL_COL = ["#0b1826", "#0f3a5c", "#1b6699", "#e0782c", "#ffae5c"]
 HOT1, HOT2 = "#ff9a3c", "#ffe9c7"
@@ -135,59 +135,34 @@ def build(user, total, weeks, out):
         ex, ey = pts[0][0], pts[0][1]; entries.append((ex, ey))
         d = "M0,0h.01" + "".join(f"L{f1(x - ex)},{f1(y - ey)}" for x, y, _ in pts[1:])
         P.append(f'<path id="sp{vi}" d="{d}"/>')
+    c2 = 7.8 / 2
+    P.append(f'<linearGradient id="cf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>'
+             f'<g id="cb"><path d="M{-c2},{-c2}l1.7,-1.7h{2*c2}l-1.7,1.7z" fill="#fff" fill-opacity=".34"/><path d="M{c2},{-c2}l1.7,-1.7v{2*c2}l-1.7,1.7z" fill="#000" fill-opacity=".45"/><rect x="{-c2}" y="{-c2}" width="{2*c2}" height="{2*c2}" rx=".8" fill="url(#cf)"/></g>')
     P.append('</defs>')
 
     # panel
     P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="#05090f"/>')
     P.append('<g clip-path="url(#pc)">')
     P.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#003153" opacity=".16"/>')
-    st = []
-    for i in range(150):
-        x, y = rnd.uniform(px, px + pw), rnd.uniform(py, py + ph); r = rnd.choice([.45, .55, .7, .9, 1.1])
-        o = rnd.uniform(.25, .9)
-        if i % 6 == 0:
-            st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#fff" opacity="{o:.2f}"><animate attributeName="opacity" values="{o:.2f};.08;{o:.2f}" dur="{rnd.uniform(2.5,6):.1f}s" begin="-{rnd.uniform(0,6):.1f}s" repeatCount="indefinite"/></circle>')
-        else:
-            st.append(f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="#{rnd.choice(["fff","dbe9f7","bcd7ef","ffe2c4"])}" opacity="{o:.2f}"/>')
-    P.append("".join(st))
+    asset = lambda f: b64(os.path.join(ROOT, "assets", f))
+    P.append(f'<image x="{px}" y="{py}" width="{pw}" height="{ph}" preserveAspectRatio="none" xlink:href="data:image/webp;base64,{asset("bh_sky.webp")}"/>')
     P.append('</g>')
+    # ray-traced footage (tools rendered offline): opaque inside the frame, disk spills over the border through the mask
+    P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
+    box = f'x="{CX-SPR_W/2}" y="{CY-148}" width="{SPR_W}" height="{SPR_H}" preserveAspectRatio="none"'
+    P.append(f'<mask id="bm" maskUnits="userSpaceOnUse" x="{CX-SPR_W/2}" y="{CY-148}" width="{SPR_W}" height="{SPR_H}"><image {box} xlink:href="data:image/webp;base64,{asset("bh_mask.webp")}"/></mask>')
+    P.append(f'<g mask="url(#bm)"><image {box} xlink:href="data:image/avif;base64,{asset("bh.avif")}"/></g>')
     # header / footer text
     P.append(f'<text x="44" y="114" class="t" font-size="15" fill="#ff8c2a">//</text><text x="68" y="114" class="t" font-size="15" fill="#eef4fb" letter-spacing="1">COMMITS.EXE</text>')
-    P.append('<text x="44" y="133" class="m" font-size="10" fill="#7fa3c4">// gravity always wins</text>')
+    P.append('<text x="44" y="133" class="m" font-size="10" fill="#a9c6e0">// gravity always wins</text>')
     tot_txt = f"{total:,} contributions"
     P.append(f'<text x="44" y="262" class="t" font-size="13" fill="#ffa040" filter="url(#gs)">{tot_txt}</text>')
     lx = 700
-    P.append(f'<text x="{f1(lx)}" y="261" class="m" font-size="9.5" fill="#5f84a6">last 12 months · less</text>')
+    P.append(f'<text x="{f1(lx)}" y="261" class="m" font-size="9.5" fill="#9dbcd8">last 12 months · less</text>')
     for i, c in enumerate(LEVEL_COL):
         P.append(f'<rect x="{f1(lx + 127 + i*10)}" y="253" width="7.5" height="7.5" rx="1.5" fill="{c}"/>')
-    P.append(f'<text x="{f1(lx + 180)}" y="261" class="m" font-size="9.5" fill="#5f84a6">more</text>')
-    P.append(f'<text x="44" y="288" class="m" font-size="10" fill="#5f84a6">&gt; git push --into singularity <tspan fill="#ff9a3c">[ ACCRETING ]</tspan></text>')
-
-    # black hole: back layer inside the panel window, near-side disk drawn over the frame (pops out)
-    spr = lambda f: (f'<g transform="rotate({ROLL} {CX} {CY})"><image x="{CX-SPR_W/2}" y="{CY-SPR_H/2}" width="{SPR_W}" height="{SPR_H}" '
-                     f'xlink:href="data:image/webp;base64,{b64(os.path.join(ROOT, "assets", f))}"/></g>')
-    P.append(spr("bh.webp"))
-    P.append(f'<rect x="{px+.5}" y="{py+.5}" width="{pw-1}" height="{ph-1}" rx="14" fill="none" stroke="url(#bd)" stroke-width="1.4" opacity=".9"/>')
-    P.append('<g style="filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))">' + spr("bh_front.webp") + '</g>')
-
-    # orbiting hot spots (disk rotation; brightness follows doppler g)
-    hs = []
-    for r in (5.0, 5.6, 6.3, 7.1, 8.0, 9.2, 10.6, 12.2, 14.0, 16.0, 17.8):
-        pts = []; ops = []
-        for k in range(121):
-            p = look(r, -math.pi + 2 * math.pi * k / 120)
-            if p:
-                pts.append(f"{f1(p[0])},{f1(p[1])}"); ops.append(max(0.0, min(1.0, 0.3 + 1.1 * (p[2] - 0.6))))
-            else:
-                pts.append(pts[-1] if pts else f"{CX},{CY}"); ops.append(0)
-        per = 0.45 * r ** 1.5
-        vals = ";".join(pts); ov = ";".join(f"{o:.2f}" for o in ops)
-        for j in range(2 if r < 9 else 3):
-            beg = -rnd.uniform(0, per); sz = rnd.uniform(0.7, 1.25) * (1.3 if r < 7 else 1.0)
-            hs.append(f'<g opacity="0"><animateMotion values="{vals}" dur="{per:.2f}s" begin="{beg:.2f}s" repeatCount="indefinite" rotate="auto"/>'
-                      f'<animate attributeName="opacity" values="{ov}" dur="{per:.2f}s" begin="{beg:.2f}s" repeatCount="indefinite"/>'
-                      f'<ellipse rx="{f1(8*sz)}" ry="{f1(1.8*sz)}" fill="url(#hs)"/></g>')
-    P.append('<g style="mix-blend-mode:screen">' + "".join(hs) + '</g>')
+    P.append(f'<text x="{f1(lx + 180)}" y="261" class="m" font-size="9.5" fill="#9dbcd8">more</text>')
+    P.append(f'<text x="44" y="288" class="m" font-size="10" fill="#9dbcd8">&gt; git push --into singularity <tspan fill="#ff9a3c">[ ACCRETING ]</tspan></text>')
 
     # contribution squares
     pitch, cell = 9.6, 7.8
@@ -212,14 +187,14 @@ def build(user, total, weeks, out):
                 f'keyPoints="0;0;1;1;0;0" keyTimes="0;{k(td)};{k(tf)};{k(tr-.06)};{k(tr)};1" keySplines="0 0 1 1;.55 0 1 1;0 0 1 1;0 0 1 1;0 0 1 1"/>'
                 f'<g><animateMotion dur="{L}s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyPoints="0;0;1;1;0;0" '
                 f'keyTimes="0;{k(tf)};{k(te)};{k(tr-.06)};{k(tr)};1" keySplines="0 0 1 1;.45 0 .95 .7;0 0 1 1;0 0 1 1;0 0 1 1"><mpath xlink:href="#sp{vi}"/></animateMotion>'
-                f'<rect x="{-cell/2}" y="{-cell/2}" width="{cell}" height="{cell}" rx="1.4" fill="{base}">'
+                f'<g><path d="M-3.9,-3.9l1.7,-1.7h7.8v7.8l-1.7,1.7h-7.8z" fill="{base}">'
                 f'<animate attributeName="fill" dur="{L}s" repeatCount="indefinite" values="{base};{base};{HOT1};{HOT2};#fff;#fff;{base};{base}" '
-                f'keyTimes="0;{k(td+0.9)};{k(td+2.2)};{k(te-0.4)};{k(te)};{k(tr)};{k(tr+0.45)};1"/>'
+                f'keyTimes="0;{k(td+0.9)};{k(td+2.2)};{k(te-0.4)};{k(te)};{k(tr)};{k(tr+0.45)};1"/></path><use xlink:href="#cb"/>'
                 f'<animate attributeName="opacity" dur="{L}s" repeatCount="indefinite" values="{o_on};{o_on};1;.55;0;0;1;{o_on};{o_on}" '
                 f'keyTimes="0;{k(td)};{k(tf)};{k(te-0.12)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/>'
                 f'<animateTransform attributeName="transform" type="scale" dur="{L}s" repeatCount="indefinite" values="1 1;1 1;.8 .6;.9 .32;.8 .14;.15 .15;1.35 1.35;1 1;1 1" '
-                f'keyTimes="0;{k(td+0.8)};{k(tf)};{k(te-1.0)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/></rect></g></g>')
-    P.append('<g style="mix-blend-mode:screen">' + "".join(sq) + '</g>')
+                f'keyTimes="0;{k(td+0.8)};{k(tf)};{k(te-1.0)};{k(te)};{k(tr)};{k(tr+0.25)};{k(tr+0.45)};1"/></g></g></g>')
+    P.append('<g>' + "".join(sq) + '</g>')
     P.append('</svg>')
     with open(out, "w") as f:
         f.write("".join(P))
